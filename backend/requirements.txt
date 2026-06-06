@@ -1,0 +1,4 @@
+Flask
+Flask-SQLAlchemy
+Flask-security-too
+Flask-restful
