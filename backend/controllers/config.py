@@ -3,7 +3,9 @@ class Config:
     SQLALCHEMY_DATABASE_URI = 'sqlite:///site.db'
     SECURITY_PASSWORD_SALT = 'supersecretsalt'
     
-    SECURITY_TOKEN_AUTHENTICATION_HEADER = 'Authorization'
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+    
+    SECURITY_TOKEN_AUTHENTICATION_HEADER = 'Athentication-Token'
     
     
     

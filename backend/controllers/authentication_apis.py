@@ -59,14 +59,18 @@ class LoginAPI(Resource):
         
         utils.login_user(user)
         
+        
         response = {
             'message': 'Login successful.',
             'user_details': {
+                'id': user.id,
+                'full_name': user.full_name,
                 'email': user.email,
                 'roles': [role.name for role in user.roles],
                 'auth_token': auth_token
             }
         }
+
         
         return make_response(jsonify(response), 200)
     
@@ -94,8 +98,12 @@ class RegisterAPI(Resource):
             }
             return make_response(jsonify(result), 400)
         
+        
+        
+        full_name = creds.get('full_name', None)
         email = creds.get('email', None)
         password = creds.get('password', None)
+
         
         if not email or not password:
             result = {
@@ -121,7 +129,7 @@ class RegisterAPI(Resource):
         
         
         user_datastore.create_user(
-            full_name=email.split('@')[0],
+            full_name=full_name,
             email=email,
             password=hash_password(password),
             roles=[user_role]

@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, app
 from flask_security import Security, hash_password
 from flask_restful import Api
 
@@ -8,9 +8,22 @@ from controllers.config import Config
 from controllers.user_datastore import user_datastore
 
 
+
+from flask_cors import CORS
+
+
+
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
+    
+    
+    CORS(
+        app,
+        origins=["http://localhost:5173"]
+    )
+
+
     
     db.init_app(app)
     
@@ -44,17 +57,6 @@ def create_app():
     
     
 app, api = create_app()
-
-# @app.route('/')
-# def index():
-#     return {
-#         'message': 'Welcome to the Trekking Management Application API!'
-#     }, 200
-    
-# @app.route('/something', methods=['POST'])
-# def something():
-#     pass
-
    
     
     
