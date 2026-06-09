@@ -4,9 +4,17 @@ import HomeView from '../views/HomeView.vue'
 import LoginView from '../views/LoginView.vue'
 import RegisterView from '../views/RegisterView.vue'
 
-import AdminDashboard from '../views/AdminDashboard.vue'
+
 import StaffDashboard from '../views/StaffDashboard.vue'
 import UserDashboard from '../views/UserDashboard.vue'
+
+
+import AdminDashboard from '../views/admin/AdminDashboard.vue'
+
+import CreateTrekView from '../views/admin/CreateTrekView.vue'
+
+import CreateStaffView from '../views/admin/CreateStaffView.vue'
+
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -30,11 +38,40 @@ const router = createRouter({
     },
 
     // Admin
-    {
-      path: '/admin-dashboard',
-      component: AdminDashboard,
-      meta: { requiresAuth: true, role: 'admin' },
-    },
+      
+{
+    path: '/admin-dashboard',
+
+    component: AdminDashboard,
+
+    meta: {
+        requiresAuth: true,
+        role: 'admin'
+    }
+},
+
+{
+    path: '/admin/create-trek',
+
+    component: CreateTrekView,
+
+    meta: {
+        requiresAuth: true,
+        role: 'admin'
+    }
+},
+
+{
+    path: '/admin/manage-staff',
+
+    component: CreateStaffView,
+
+    meta: {
+        requiresAuth: true,
+        role: 'admin'
+    }
+},
+
 
     // Staff
     {

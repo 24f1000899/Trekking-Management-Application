@@ -5,7 +5,7 @@ class Config:
     
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
-    SECURITY_TOKEN_AUTHENTICATION_HEADER = 'Athentication-Token'
+    SECURITY_TOKEN_AUTHENTICATION_HEADER = 'Authentication-Token'
     
     
     

@@ -130,6 +130,37 @@ api.add_resource(
 
 
 
+api.add_resource(
+    AdminStatsAPI,
+    "/admin/stats"
+)
+
+
+api.add_resource(
+    StaffListAPI,
+    "/staff-list"
+)
+
+
+from controllers.crud_apis import (
+    ManageStaffAPI,
+    DeleteStaffAPI
+)
+
+
+
+api.add_resource(
+    ManageStaffAPI,
+    '/manage-staff',
+    '/manage-staff/<int:staff_id>'
+)
+
+
+
+
+
+
+
 
 
 
