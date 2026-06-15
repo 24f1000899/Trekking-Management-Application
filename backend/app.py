@@ -136,6 +136,24 @@ api.add_resource(
 )
 
 
+
+api.add_resource(
+    ManageUsersAPI,
+    "/admin/users"
+)
+
+api.add_resource(
+    SingleUserAPI,
+    "/admin/users/<int:user_id>"
+)
+
+
+api.add_resource(
+    AdminBookingsAPI,
+    "/admin/bookings"
+)
+
+
 api.add_resource(
     StaffListAPI,
     "/staff-list"
@@ -163,6 +181,27 @@ api.add_resource(
 api.add_resource(
     StaffDashboardAPI,
     "/staff/dashboard"
+)
+
+
+
+## ------------------------- USER APIS ------------------------- ##
+
+
+
+api.add_resource(
+    UserDashboardAPI,
+    "/user/dashboard"
+)
+
+api.add_resource(
+    AvailableTreksAPI,
+    "/user/treks"
+)
+
+api.add_resource(
+    UserProfileAPI,
+    "/user/profile"
 )
 
 

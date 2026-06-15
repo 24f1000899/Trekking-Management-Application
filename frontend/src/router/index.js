@@ -6,7 +6,7 @@ import RegisterView from '../views/RegisterView.vue'
 
 
 
-import UserDashboard from '../views/UserDashboard.vue'
+
 
 
 import AdminDashboard from '../views/admin/AdminDashboard.vue'
@@ -15,12 +15,26 @@ import CreateTrekView from '../views/admin/CreateTrekView.vue'
 
 import CreateStaffView from '../views/admin/CreateStaffView.vue'
 
+import ManageUsers from '../views/admin/ManageUsers.vue'
+
+import ManageBookings from '../views/admin/ManageBookings.vue'
 
 
 
 import StaffDashboard from '../views/staff/StaffDashboard.vue'
 import StaffManageTrek from '../views/staff/StaffManageTrek.vue'
 import TrekParticipants from '../views/staff/TrekParticipants.vue'
+
+
+
+
+// User Views
+
+
+import UserDashboard from '../views/user/UserDashboard.vue'
+import AvailableTreks from '../views/user/AvailableTreks.vue'
+import MyBookings from '../views/user/MyBookings.vue'
+import UserProfile from '../views/user/UserProfile.vue'
 
 
 
@@ -70,6 +84,7 @@ const router = createRouter({
     }
 },
 
+
 {
     path: '/admin/manage-staff',
 
@@ -81,15 +96,64 @@ const router = createRouter({
     }
 },
 
+{
+    path:'/admin/manage-users',
+    component:ManageUsers,
+    meta:{
+        requiresAuth:true,
+        role:'admin'
+    }
+},
+
+{
+    path:'/admin/bookings',
+    component:ManageBookings,
+    meta:{
+        requiresAuth:true,
+        role:'admin'
+    }
+},
+
 
     
 
     // User
+    
     {
-      path: '/user-dashboard',
-      component: UserDashboard,
-      meta: { requiresAuth: true, role: 'user' },
-    },
+  path:'/user-dashboard',
+  component:UserDashboard,
+  meta:{
+      requiresAuth:true,
+      role:'user'
+  }
+},
+
+{
+  path:'/user/treks',
+  component:AvailableTreks,
+  meta:{
+      requiresAuth:true,
+      role:'user'
+  }
+},
+
+{
+  path:'/user/bookings',
+  component:MyBookings,
+  meta:{
+      requiresAuth:true,
+      role:'user'
+  }
+},
+
+{
+  path:'/user/profile',
+  component:UserProfile,
+  meta:{
+      requiresAuth:true,
+      role:'user'
+  }
+},
 
 
 

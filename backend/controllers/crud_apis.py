@@ -1,4 +1,4 @@
-from flask_login import current_user
+# from flask_login import current_user
 from flask_restful import Resource
 from flask import request, jsonify, make_response
 from flask_security import utils, auth_token_required, roles_required, hash_password, current_user
@@ -23,7 +23,7 @@ class BookingAPI(Resource):
 
         data = request.get_json()
 
-        current_user = utils.get_current_user()
+        
         user_id = current_user.id
 
         trek_id = data.get("trek_id")
@@ -83,24 +83,62 @@ class MyBookingsAPI(Resource):
     @roles_required("user")
     def get(self):
 
-        current_user = utils.get_current_user()
-
-        bookings = Booking.query.filter_by(user_id=current_user.id).all()
+        bookings = Booking.query.filter_by(
+            user_id=current_user.id
+        ).all()
 
         booking_list = []
 
         for booking in bookings:
 
-            booking_list.append(
-                {
-                    "booking_id": booking.id,
-                    "trek_name": booking.trek.trek_name,
-                    "location": booking.trek.location,
-                    "status": booking.status,
-                    "payment_status": booking.payment_status,
-                    "booking_date": booking.booking_date,
-                }
-            )
+            trek = booking.trek
+
+            booking_list.append({
+
+                "booking_id": booking.id,
+
+                "booking_status": booking.status,
+
+                "payment_status": booking.payment_status,
+
+                "booking_date": booking.booking_date.strftime(
+                    "%d-%m-%Y %H:%M"
+                ),
+
+                "participants_count": booking.participants_count,
+
+                # Trek Details
+
+                "trek_id": trek.id,
+
+                "trek_name": trek.trek_name,
+
+                "location": trek.location,
+
+                "description": trek.description,
+
+                "difficulty": trek.difficulty,
+
+                "duration_days": trek.duration_days,
+
+                "price": trek.price,
+
+                "available_slots": trek.available_slots,
+
+                "booked_slots": trek.booked_slots,
+
+                "trek_status": trek.status,
+
+                "start_date": str(trek.start_date),
+
+                "end_date": str(trek.end_date),
+
+                "assigned_staff": (
+                    trek.assigned_staff.full_name
+                    if trek.assigned_staff
+                    else "Not Assigned"
+                )
+            })
 
         return booking_list, 200
 
@@ -111,7 +149,7 @@ class CancelBookingAPI(Resource):
     @roles_required("user")
     def delete(self, booking_id):
 
-        current_user = utils.get_current_user()
+        
 
         booking = Booking.query.get(booking_id)
 
@@ -356,34 +394,54 @@ class TrekParticipantsAPI(Resource):
     @roles_required("staff")
     def get(self, trek_id):
 
-        user = utils.get_current_user()
+        trek = Trek.query.get_or_404(trek_id)
 
-        trek = Trek.query.get(trek_id)
-
-        if not trek:
-            return {"message": "Trek not found"}, 404
-
-        # Security check
-        if trek.assigned_staff_id != user.id:
-
-            return {"message": "Unauthorized"}, 403
-
-        bookings = Booking.query.filter_by(trek_id=trek.id).all()
+        if trek.assigned_staff_id != current_user.id:
+            return {
+                "message": "Unauthorized"
+            }, 403
 
         participants = []
 
-        for booking in bookings:
+        for booking in trek.bookings:
 
-            participants.append(
-                {
-                    "booking_id": booking.id,
-                    "user_name": booking.user.full_name,
-                    "email": booking.user.email,
-                    "booking_status": booking.status,
-                }
-            )
+            participants.append({
 
-        return participants, 200
+                "booking_id": booking.id,
+
+                "full_name": booking.user.full_name,
+
+                "email": booking.user.email,
+
+                "phone": booking.user.phone,
+
+                "booking_date":
+                booking.booking_date.strftime(
+                    "%d-%m-%Y %H:%M"
+                ),
+
+                "booking_status":
+                booking.status,
+
+                "payment_status":
+                booking.payment_status,
+
+                "participants_count":
+                booking.participants_count
+            })
+
+        return {
+
+            "trek_name":
+            trek.trek_name,
+
+            "total_participants":
+            len(participants),
+
+            "participants":
+            participants
+
+        }, 200
 
 
 # -----------------------------------------------------------------------------------------
@@ -414,6 +472,150 @@ class AdminStatsAPI(Resource):
             ),
             200,
         )
+        
+        
+        
+class ManageUsersAPI(Resource):
+
+    @auth_token_required
+    @roles_required("admin")
+    def get(self):
+
+        users = User.query.join(
+            User.roles
+        ).filter(
+            Role.name == "user"
+        ).all()
+
+        result = []
+
+        for user in users:
+
+            result.append({
+
+                "id": user.id,
+
+                "full_name": user.full_name,
+
+                "email": user.email,
+
+                "phone": user.phone,
+
+                "active": user.active,
+
+                "is_blacklisted": user.is_blacklisted,
+
+                "created_at":
+                user.created_at.strftime(
+                    "%d-%m-%Y %H:%M"
+                ),
+
+                "total_bookings":
+                len(user.bookings)
+            })
+
+        return result, 200
+    
+    
+    
+    
+class SingleUserAPI(Resource):
+
+    @auth_token_required
+    @roles_required("admin")
+    def put(self, user_id):
+
+        user = User.query.get(user_id)
+
+        if not user:
+            return {
+                "message":"User not found"
+            },404
+
+        data = request.get_json()
+
+        user.active = data.get(
+            "active",
+            user.active
+        )
+
+        user.is_blacklisted = data.get(
+            "is_blacklisted",
+            user.is_blacklisted
+        )
+
+        db.session.commit()
+
+        return {
+            "message":"User updated"
+        },200
+        
+        
+        
+        
+    @auth_token_required
+    @roles_required("admin")
+    def delete(self,user_id):
+
+        user = User.query.get(user_id)
+
+        if not user:
+            return {
+                "message":"User not found"
+            },404
+
+        db.session.delete(user)
+
+        db.session.commit()
+
+        return {
+            "message":"User deleted"
+        },200
+        
+        
+        
+class AdminBookingsAPI(Resource):
+
+    @auth_token_required
+    @roles_required("admin")
+    def get(self):
+
+        bookings = Booking.query.all()
+
+        result = []
+
+        for booking in bookings:
+
+            result.append({
+
+                "booking_id":
+                booking.id,
+
+                "user_name":
+                booking.user.full_name,
+
+                "user_email":
+                booking.user.email,
+
+                "trek_name":
+                booking.trek.trek_name,
+
+                "booking_date":
+                booking.booking_date.strftime(
+                    "%d-%m-%Y %H:%M"
+                ),
+
+                "booking_status":
+                booking.status,
+
+                "payment_status":
+                booking.payment_status,
+
+                "participants_count":
+                booking.participants_count
+            })
+
+        return result, 200
 
 
 class TrekAPI(Resource):
@@ -1065,4 +1267,159 @@ class StaffDashboardAPI(Resource):
         return {
             "assigned_treks": len(treks),
             "participants": total_participants
+        }, 200
+        
+        
+        
+        
+      
+      
+      
+      
+### ========================= USER APIS ========================= ## 
+        
+        
+        
+        
+class UserDashboardAPI(Resource):
+
+    @auth_token_required
+    @roles_required("user")
+    def get(self):
+
+        available_treks = Trek.query.filter(
+            Trek.status == "OPEN",
+            Trek.available_slots > Trek.booked_slots
+        ).count()
+
+        my_bookings = Booking.query.filter_by(
+            user_id=current_user.id
+        ).count()
+
+        completed_treks = Booking.query.join(
+            Trek,
+            Booking.trek_id == Trek.id
+        ).filter(
+            Booking.user_id == current_user.id,
+            Trek.status == "COMPLETED"
+        ).count()
+
+        return {
+            "available_treks": available_treks,
+            "my_bookings": my_bookings,
+            "completed_treks": completed_treks
+        }, 200
+        
+        
+        
+        
+class AvailableTreksAPI(Resource):
+
+    @auth_token_required
+    @roles_required("user")
+    def get(self):
+
+        location = request.args.get("location")
+        difficulty = request.args.get("difficulty")
+        duration = request.args.get("duration")
+
+        query = Trek.query.filter(
+            Trek.status == "OPEN",
+            Trek.available_slots > Trek.booked_slots
+        )
+
+        if location:
+
+            query = query.filter(
+                Trek.location.ilike(
+                    f"%{location}%"
+                )
+            )
+
+        if difficulty:
+
+            query = query.filter(
+                Trek.difficulty == difficulty
+            )
+
+        if duration:
+
+            query = query.filter(
+                Trek.duration_days <= int(duration)
+            )
+
+        treks = query.all()
+
+        result = []
+
+        for trek in treks:
+
+            result.append({
+
+                "id": trek.id,
+
+                "trek_name": trek.trek_name,
+
+                "location": trek.location,
+
+                "description": trek.description,
+
+                "difficulty": trek.difficulty,
+
+                "duration_days": trek.duration_days,
+
+                "available_slots": trek.available_slots,
+
+                "booked_slots": trek.booked_slots,
+
+                "price": trek.price,
+
+                "start_date": str(trek.start_date),
+
+                "end_date": str(trek.end_date),
+
+                "status": trek.status
+            })
+
+        return result, 200
+    
+    
+    
+    
+class UserProfileAPI(Resource):
+
+    @auth_token_required
+    @roles_required("user")
+    def get(self):
+
+        return {
+
+            "full_name": current_user.full_name,
+
+            "email": current_user.email,
+
+            "phone": current_user.phone
+
+        }, 200
+
+    @auth_token_required
+    @roles_required("user")
+    def put(self):
+
+        data = request.get_json()
+
+        current_user.full_name = data.get(
+            "full_name",
+            current_user.full_name
+        )
+
+        current_user.phone = data.get(
+            "phone",
+            current_user.phone
+        )
+
+        db.session.commit()
+
+        return {
+            "message": "Profile updated"
         }, 200
