@@ -5,7 +5,7 @@ import LoginView from '../views/LoginView.vue'
 import RegisterView from '../views/RegisterView.vue'
 
 
-import StaffDashboard from '../views/StaffDashboard.vue'
+
 import UserDashboard from '../views/UserDashboard.vue'
 
 
@@ -14,6 +14,15 @@ import AdminDashboard from '../views/admin/AdminDashboard.vue'
 import CreateTrekView from '../views/admin/CreateTrekView.vue'
 
 import CreateStaffView from '../views/admin/CreateStaffView.vue'
+
+
+
+
+import StaffDashboard from '../views/staff/StaffDashboard.vue'
+import StaffManageTrek from '../views/staff/StaffManageTrek.vue'
+import TrekParticipants from '../views/staff/TrekParticipants.vue'
+
+
 
 
 const router = createRouter({
@@ -73,18 +82,46 @@ const router = createRouter({
 },
 
 
-    // Staff
-    {
-      path: '/staff-dashboard',
-      component: StaffDashboard,
-      meta: { requiresAuth: true, role: 'staff' },
-    },
+    
 
     // User
     {
       path: '/user-dashboard',
       component: UserDashboard,
       meta: { requiresAuth: true, role: 'user' },
+    },
+
+
+
+    // =========================
+    // STAFF ROUTES
+    // =========================
+
+    {
+      path: '/staff-dashboard',
+      component: StaffDashboard,
+      meta: {
+        requiresAuth: true,
+        role: 'staff'
+      }
+    },
+
+    {
+      path: '/staff/treks/:id',
+      component: StaffManageTrek,
+      meta: {
+        requiresAuth: true,
+        role: 'staff'
+      }
+    },
+
+    {
+      path: '/staff/participants/:id',
+      component: TrekParticipants,
+      meta: {
+        requiresAuth: true,
+        role: 'staff'
+      }
     },
   ],
 })

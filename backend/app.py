@@ -160,6 +160,16 @@ api.add_resource(
 
 
 
+api.add_resource(
+    StaffDashboardAPI,
+    "/staff/dashboard"
+)
+
+
+
+
+
+
 
 
 

@@ -1,7 +1,7 @@
 from flask_login import current_user
 from flask_restful import Resource
 from flask import request, jsonify, make_response
-from flask_security import utils, auth_token_required, roles_required, hash_password
+from flask_security import utils, auth_token_required, roles_required, hash_password, current_user
 
 from controllers.database import db
 from controllers.models import *
@@ -248,27 +248,77 @@ class StaffTreksAPI(Resource):
     @roles_required("staff")
     def get(self):
 
-        user = utils.get_current_user()
+        try:
 
-        treks = Trek.query.filter_by(assigned_staff_id=user.id).all()
-
-        trek_list = []
-
-        for trek in treks:
-
-            trek_list.append(
-                {
-                    "id": trek.id,
-                    "trek_name": trek.trek_name,
-                    "location": trek.location,
-                    "difficulty": trek.difficulty,
-                    "status": trek.status,
-                    "available_slots": trek.available_slots,
-                    "booked_slots": trek.booked_slots,
-                }
+            print(
+                "CURRENT USER:",
+                current_user.id
             )
 
-        return trek_list, 200
+            treks = Trek.query.filter_by(
+                assigned_staff_id=current_user.id
+            ).all()
+
+            print(
+                "TREKS FOUND:",
+                len(treks)
+            )
+
+            trek_list = []
+
+            for trek in treks:
+
+                trek_list.append({
+
+                    "id": trek.id,
+
+                    "trek_name": trek.trek_name,
+
+                    "location": trek.location,
+
+                    "description": trek.description,
+
+                    "difficulty": trek.difficulty,
+
+                    "duration_days": trek.duration_days,
+
+                    "available_slots": trek.available_slots,
+
+                    "booked_slots": trek.booked_slots,
+
+                    "price": trek.price,
+
+                    "status": trek.status,
+
+                    "start_date": str(trek.start_date),
+
+                    "end_date": str(trek.end_date),
+
+                    "created_at": str(trek.created_at),
+
+                    "assigned_staff": {
+
+                        "id": trek.assigned_staff.id,
+
+                        "full_name": trek.assigned_staff.full_name,
+
+                        "email": trek.assigned_staff.email
+
+                    } if trek.assigned_staff else None
+                })
+
+            return trek_list, 200
+
+        except Exception as e:
+
+            print(
+                "STAFF TREKS ERROR:",
+                str(e)
+            )
+
+            return {
+                "error": str(e)
+            }, 500
 
 
 class StaffUpdateTrekAPI(Resource):
@@ -277,7 +327,7 @@ class StaffUpdateTrekAPI(Resource):
     @roles_required("staff")
     def put(self, trek_id):
 
-        user = utils.get_current_user()
+        user = current_user
 
         trek = Trek.query.get(trek_id)
 
@@ -987,4 +1037,32 @@ class DeleteStaffAPI(Resource):
 
         return {
             "message": "Staff deleted successfully"
+        }, 200
+        
+        
+        
+        
+        
+        
+        
+        
+        
+class StaffDashboardAPI(Resource):
+
+    @auth_token_required
+    @roles_required("staff")
+    def get(self):
+
+        treks = Trek.query.filter_by(
+            assigned_staff_id=current_user.id
+        ).all()
+
+        total_participants = sum(
+            len(trek.bookings)
+            for trek in treks
+        )
+
+        return {
+            "assigned_treks": len(treks),
+            "participants": total_participants
         }, 200
