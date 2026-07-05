@@ -35,9 +35,17 @@
                 class="user-card"
             >
 
-                <h2>
-                    {{ user.full_name }}
-                </h2>
+                <h2
+
+    class="user-title"
+
+    @click="viewHistory(user.id)"
+
+>
+
+    {{ user.full_name }}
+
+</h2>
 
                 <p class="email">
                     {{ user.email }}
@@ -255,6 +263,17 @@ onMounted(() => {
     fetchUsers()
 })
 
+
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
+
+const viewHistory = (id)=>{
+
+    router.push(`/admin/user-history/${id}`)
+
+}
+
 </script>
 
 <style scoped>
@@ -347,6 +366,24 @@ onMounted(() => {
 
 .delete-btn{
     background:#8B1E1E;
+}
+
+.user-title{
+
+    cursor:pointer;
+
+    color:#173528;
+
+    transition:.25s;
+
+}
+
+.user-title:hover{
+
+    color:#2E8B57;
+
+    text-decoration:underline;
+
 }
 
 </style>

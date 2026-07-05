@@ -50,6 +50,14 @@
                     Bookings
                 </router-link>
 
+                <router-link
+                    to="/admin/trek-history"
+                    class="nav-item"
+                    active-class="active-link"
+                >
+                    Trekking History
+                </router-link>
+
             </nav>
 
         </div>

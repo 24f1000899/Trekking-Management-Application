@@ -11,6 +11,8 @@ from uuid import uuid4
 
 from datetime import datetime
 
+from sqlalchemy.orm import joinedload
+
 # CRUD APIs
 
 
@@ -1423,3 +1425,250 @@ class UserProfileAPI(Resource):
         return {
             "message": "Profile updated"
         }, 200
+        
+        
+        
+        
+        
+        
+### --------------------------------------------------------------------------------------------
+
+
+
+
+
+
+class TrekHistoryAPI(Resource):
+
+    @auth_token_required
+    @roles_required("admin")
+    def get(self):
+
+        treks = Trek.query.order_by(
+            Trek.created_at.desc()
+        ).all()
+
+        result = []
+
+        for trek in treks:
+
+            result.append({
+
+                "id": trek.id,
+
+                "trek_name": trek.trek_name,
+
+                "location": trek.location,
+
+                "description": trek.description,
+
+                "difficulty": trek.difficulty,
+
+                "duration_days": trek.duration_days,
+
+                "price": trek.price,
+
+                "available_slots": trek.available_slots,
+
+                "booked_slots": trek.booked_slots,
+
+                "status": trek.status,
+
+                "start_date":
+                    trek.start_date.strftime("%d-%m-%Y")
+                    if trek.start_date else "",
+
+                "end_date":
+                    trek.end_date.strftime("%d-%m-%Y")
+                    if trek.end_date else "",
+
+                "created_at":
+                    trek.created_at.strftime("%d-%m-%Y"),
+
+                "assigned_staff":
+
+                    trek.assigned_staff.full_name
+
+                    if trek.assigned_staff
+
+                    else "Not Assigned"
+            })
+
+        return result, 200
+    
+    
+    
+    
+# ============================================================
+# ADMIN USER HISTORY
+# ============================================================
+
+class AdminUserHistoryAPI(Resource):
+
+    @auth_token_required
+    @roles_required('admin')
+
+    def get(self, user_id):
+
+        user = User.query.get(user_id)
+
+        if not user:
+
+            return make_response(
+
+                jsonify({
+
+                    "message": "User not found"
+
+                }),
+
+                404
+
+            )
+
+        bookings = (
+
+            Booking.query
+
+            .options(
+
+                joinedload(Booking.trek)
+
+            )
+
+            .filter_by(user_id=user_id)
+
+            .order_by(
+
+                Booking.booking_date.desc()
+
+            )
+
+            .all()
+
+        )
+
+        history = []
+
+        booked = 0
+        cancelled = 0
+        completed = 0
+
+        for booking in bookings:
+
+            trek = booking.trek
+
+            if booking.status == "BOOKED":
+                booked += 1
+
+            elif booking.status == "CANCELLED":
+                cancelled += 1
+
+            elif booking.status == "COMPLETED":
+                completed += 1
+
+            history.append({
+
+                "booking_id": booking.id,
+
+                "booking_status": booking.status,
+
+                "payment_status": booking.payment_status,
+
+                "participants": booking.participants_count,
+
+                "booking_date": booking.booking_date.strftime("%d-%m-%Y"),
+
+                "trek": {
+
+                    "id": trek.id,
+
+                    "trek_name": trek.trek_name,
+
+                    "location": trek.location,
+
+                    "description": trek.description,
+
+                    "difficulty": trek.difficulty,
+
+                    "duration": trek.duration_days,
+
+                    "price": trek.price,
+
+                    "available_slots": trek.available_slots,
+
+                    "booked_slots": trek.booked_slots,
+
+                    "status": trek.status,
+
+                    "assigned_staff":
+
+                        trek.assigned_staff.full_name
+
+                        if trek.assigned_staff
+
+                        else "Not Assigned",
+
+                    "start_date":
+
+                        trek.start_date.strftime("%d-%m-%Y")
+
+                        if trek.start_date
+
+                        else "-",
+
+                    "end_date":
+
+                        trek.end_date.strftime("%d-%m-%Y")
+
+                        if trek.end_date
+
+                        else "-"
+
+                }
+
+            })
+
+        return make_response(
+
+            jsonify({
+
+                "user": {
+
+                    "id": user.id,
+
+                    "full_name": user.full_name,
+
+                    "email": user.email,
+
+                    "phone": user.phone,
+
+                    "active": user.active,
+
+                    "blacklisted": user.is_blacklisted,
+
+                    "joined":
+
+                        user.created_at.strftime("%d-%m-%Y")
+
+                },
+
+                "statistics": {
+
+                    "total_bookings": len(bookings),
+
+                    "booked": booked,
+
+                    "cancelled": cancelled,
+
+                    "completed": completed
+
+                },
+
+                "history": history
+
+            }),
+
+            200
+
+        )

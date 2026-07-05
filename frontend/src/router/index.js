@@ -37,6 +37,14 @@ import MyBookings from '../views/user/MyBookings.vue'
 import UserProfile from '../views/user/UserProfile.vue'
 
 
+// ----------------------------------------------------------------------------
+
+
+import TrekHistory from '../views/admin/TrekHistory.vue'
+
+import UserHistory from '../views/admin/UserHistory.vue'
+
+
 
 
 const router = createRouter({
@@ -112,6 +120,36 @@ const router = createRouter({
         requiresAuth:true,
         role:'admin'
     }
+},
+
+{
+    path:'/admin/trek-history',
+
+    component:TrekHistory,
+
+    meta:{
+
+        requiresAuth:true,
+
+        role:'admin'
+    }
+},
+
+
+{
+
+    path:'/admin/user-history/:id',
+
+    component:UserHistory,
+
+    meta:{
+
+        requiresAuth:true,
+
+        role:'admin'
+
+    }
+
 },
 
 

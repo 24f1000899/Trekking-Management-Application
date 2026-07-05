@@ -205,6 +205,26 @@ api.add_resource(
 )
 
 
+### ------------------------------------------------------------------
+
+
+api.add_resource(
+
+    TrekHistoryAPI,
+
+    "/admin/trek-history"
+)
+
+
+api.add_resource(
+
+    AdminUserHistoryAPI,
+
+    "/admin/users/<int:user_id>/history"
+
+)
+
+
 
 
 
