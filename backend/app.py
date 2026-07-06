@@ -12,6 +12,8 @@ from controllers.user_datastore import user_datastore
 from flask_cors import CORS
 
 
+from cache import cache
+
 
 def create_app():
     app = Flask(__name__)
@@ -26,6 +28,8 @@ def create_app():
 
     
     db.init_app(app)
+    
+    cache.init_app(app)
     
     security = Security(app, user_datastore)
     

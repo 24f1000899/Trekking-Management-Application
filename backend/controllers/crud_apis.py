@@ -13,6 +13,9 @@ from datetime import datetime
 
 from sqlalchemy.orm import joinedload
 
+
+from cache import cache
+
 # CRUD APIs
 
 
@@ -53,7 +56,13 @@ class BookingAPI(Resource):
         trek.booked_slots += 1
 
         db.session.add(booking)
+        
         db.session.commit()
+        
+        cache.delete("admin_bookings")
+        cache.delete("admin_stats")
+        cache.delete(f"user_dashboard_{current_user.id}")
+        cache.clear()
 
         return {"message": "Booking successful"}, 201
 
@@ -169,6 +178,11 @@ class CancelBookingAPI(Resource):
         booking.trek.booked_slots -= 1
 
         db.session.commit()
+        
+        cache.delete("admin_bookings")
+        cache.delete("admin_stats")
+        cache.delete(f"user_dashboard_{current_user.id}")
+        cache.clear()
 
         return {"message": "Booking cancelled successfully"}, 200
 
@@ -274,12 +288,21 @@ class AssignStaffAPI(Resource):
         trek.assigned_staff_id = staff_user.id
 
         db.session.commit()
+        
+        
+        cache.delete("staff_list")
+        cache.delete("manage_staff")
+        cache.delete("all_treks")
+        cache.delete("trek_history")
 
         return {
             "message": "Staff assigned successfully",
             "trek": trek.trek_name,
             "staff": staff_user.full_name,
         }, 200
+            
+            
+
 
 
 class StaffTreksAPI(Resource):
@@ -290,19 +313,23 @@ class StaffTreksAPI(Resource):
 
         try:
 
-            print(
-                "CURRENT USER:",
-                current_user.id
-            )
+            cache_key = f"staff_treks_{current_user.id}"
+
+            cached = cache.get(cache_key)
+
+            if cached:
+
+                print("Returning Staff Treks From Redis Cache")
+
+                return cached, 200
+
+            print("Fetching Staff Treks From Database")
 
             treks = Trek.query.filter_by(
                 assigned_staff_id=current_user.id
             ).all()
 
-            print(
-                "TREKS FOUND:",
-                len(treks)
-            )
+            print("TREKS FOUND:", len(treks))
 
             trek_list = []
 
@@ -345,19 +372,29 @@ class StaffTreksAPI(Resource):
                         "email": trek.assigned_staff.email
 
                     } if trek.assigned_staff else None
+
                 })
+
+            cache.set(
+
+                cache_key,
+
+                trek_list,
+
+                timeout=300
+
+            )
 
             return trek_list, 200
 
         except Exception as e:
 
-            print(
-                "STAFF TREKS ERROR:",
-                str(e)
-            )
+            print("STAFF TREKS ERROR:", str(e))
 
             return {
+
                 "error": str(e)
+
             }, 500
 
 
@@ -386,6 +423,12 @@ class StaffUpdateTrekAPI(Resource):
         trek.available_slots = data.get("available_slots", trek.available_slots)
 
         db.session.commit()
+        
+        cache.delete(f"staff_dashboard_{current_user.id}")
+        cache.delete(f"staff_treks_{current_user.id}")
+        cache.delete("trek_history")
+        cache.delete("all_treks")
+        cache.clear()
 
         return {"message": "Trek updated successfully"}, 200
 
@@ -447,33 +490,54 @@ class TrekParticipantsAPI(Resource):
 
 
 # -----------------------------------------------------------------------------------------
-
-
+        
+        
+        
 class AdminStatsAPI(Resource):
 
     @auth_token_required
     @roles_required("admin")
     def get(self):
 
-        total_treks = Trek.query.count()
+        cached = cache.get("admin_stats")
 
-        total_users = User.query.join(User.roles).filter(Role.name == "user").count()
+        if cached:
 
-        total_staff = User.query.join(User.roles).filter(Role.name == "staff").count()
+            print("Returning Admin Stats From Cache")
 
-        total_bookings = Booking.query.count()
+            return cached
 
-        return make_response(
-            jsonify(
-                {
-                    "total_treks": total_treks,
-                    "total_users": total_users,
-                    "total_staff": total_staff,
-                    "total_bookings": total_bookings,
-                }
-            ),
-            200,
+        response = {
+
+            "total_treks": Trek.query.count(),
+
+            "total_users": User.query.join(
+                User.roles
+            ).filter(
+                Role.name == "user"
+            ).count(),
+
+            "total_staff": User.query.join(
+                User.roles
+            ).filter(
+                Role.name == "staff"
+            ).count(),
+
+            "total_bookings": Booking.query.count()
+
+        }
+
+        cache.set(
+
+            "admin_stats",
+
+            response,
+
+            timeout=300
+
         )
+
+        return response
         
         
         
@@ -482,6 +546,14 @@ class ManageUsersAPI(Resource):
     @auth_token_required
     @roles_required("admin")
     def get(self):
+
+        cached = cache.get("manage_users")
+
+        if cached:
+
+            print("Returning Users From Redis Cache")
+
+            return cached, 200
 
         users = User.query.join(
             User.roles
@@ -508,16 +580,21 @@ class ManageUsersAPI(Resource):
                 "is_blacklisted": user.is_blacklisted,
 
                 "created_at":
-                user.created_at.strftime(
-                    "%d-%m-%Y %H:%M"
-                ),
+                    user.created_at.strftime("%d-%m-%Y %H:%M"),
 
                 "total_bookings":
-                len(user.bookings)
+                    len(user.bookings)
+
             })
 
+        cache.set(
+            "manage_users",
+            result,
+            timeout=300
+        )
+
         return result, 200
-    
+        
     
     
     
@@ -547,6 +624,9 @@ class SingleUserAPI(Resource):
         )
 
         db.session.commit()
+        
+        cache.delete("manage_users")
+        cache.delete("admin_stats")
 
         return {
             "message":"User updated"
@@ -569,18 +649,33 @@ class SingleUserAPI(Resource):
         db.session.delete(user)
 
         db.session.commit()
+        
+        cache.delete("manage_users")
+        cache.delete("admin_stats")
 
         return {
             "message":"User deleted"
         },200
         
-        
-        
+    
+    
+    
+    
 class AdminBookingsAPI(Resource):
 
     @auth_token_required
     @roles_required("admin")
     def get(self):
+
+        cached = cache.get("admin_bookings")
+
+        if cached:
+
+            print("Returning Admin Bookings From Redis Cache")
+
+            return cached, 200
+
+        print("Fetching Admin Bookings From Database")
 
         bookings = Booking.query.all()
 
@@ -590,36 +685,43 @@ class AdminBookingsAPI(Resource):
 
             result.append({
 
-                "booking_id":
-                booking.id,
+                "booking_id": booking.id,
 
-                "user_name":
-                booking.user.full_name,
+                "user_name": booking.user.full_name,
 
-                "user_email":
-                booking.user.email,
+                "user_email": booking.user.email,
 
-                "trek_name":
-                booking.trek.trek_name,
+                "trek_name": booking.trek.trek_name,
 
-                "booking_date":
-                booking.booking_date.strftime(
+                "booking_date": booking.booking_date.strftime(
                     "%d-%m-%Y %H:%M"
                 ),
 
-                "booking_status":
-                booking.status,
+                "booking_status": booking.status,
 
-                "payment_status":
-                booking.payment_status,
+                "payment_status": booking.payment_status,
 
-                "participants_count":
-                booking.participants_count
+                "participants_count": booking.participants_count
+
             })
+
+        cache.set(
+
+            "admin_bookings",
+
+            result,
+
+            timeout=300
+
+        )
 
         return result, 200
 
 
+        
+        
+        
+        
 class TrekAPI(Resource):
 
     # =========================
@@ -629,13 +731,29 @@ class TrekAPI(Resource):
     @auth_token_required
     def get(self):
 
+        # -------------------------
+        # CHECK REDIS CACHE
+        # -------------------------
+
+        cached_treks = cache.get("all_treks")
+
+        if cached_treks:
+
+            print("Returning Treks From Redis Cache")
+
+            return make_response(
+                jsonify(cached_treks),
+                200
+            )
+
+        print("Fetching Treks From Database")
+
         treks = Trek.query.all()
 
         trek_data = []
 
         for trek in treks:
 
-        
             trek_data.append({
 
                 "id": trek.id,
@@ -673,16 +791,36 @@ class TrekAPI(Resource):
                     "email": trek.assigned_staff.email
 
                 } if trek.assigned_staff else None
+
             })
 
+        # -------------------------
+        # STORE IN REDIS CACHE
+        # -------------------------
 
-        return make_response(jsonify(trek_data), 200)
+        cache.set(
+
+            "all_treks",
+
+            trek_data,
+
+            timeout=300
+
+        )
+
+        return make_response(
+
+            jsonify(trek_data),
+
+            200
+
+        )
+
 
     # =========================
     # CREATE TREK
     # =========================
 
-    
     @auth_token_required
     @roles_required("admin")
     def post(self):
@@ -692,38 +830,95 @@ class TrekAPI(Resource):
         try:
 
             new_trek = Trek(
-            trek_name=data.get("trek_name"),
-            location=data.get("location"),
-            description=data.get("description"),
-            difficulty=data.get("difficulty"),
-            duration_days=int(data.get("duration_days")),
-            available_slots=int(data.get("available_slots")),
-            booked_slots=0,
-            price=float(data.get("price")),
-            start_date=datetime.strptime(
-                data.get('start_date'),
-                '%Y-%m-%d'
-            ).date(),
 
-            end_date=datetime.strptime(
-                data.get('end_date'),
-                '%Y-%m-%d'
-            ).date(),
-            status=data.get("status"),
-            assigned_staff_id=data.get("assigned_staff_id"),
+                trek_name=data.get("trek_name"),
+
+                location=data.get("location"),
+
+                description=data.get("description"),
+
+                difficulty=data.get("difficulty"),
+
+                duration_days=int(
+                    data.get("duration_days")
+                ),
+
+                available_slots=int(
+                    data.get("available_slots")
+                ),
+
+                booked_slots=0,
+
+                price=float(
+                    data.get("price")
+                ),
+
+                start_date=datetime.strptime(
+
+                    data.get("start_date"),
+
+                    "%Y-%m-%d"
+
+                ).date(),
+
+                end_date=datetime.strptime(
+
+                    data.get("end_date"),
+
+                    "%Y-%m-%d"
+
+                ).date(),
+
+                status=data.get("status"),
+
+                assigned_staff_id=data.get(
+                    "assigned_staff_id"
+                )
+
             )
 
             db.session.add(new_trek)
 
             db.session.commit()
 
-            return make_response(jsonify({"message": "Trek created successfully"}), 201)
+            # -------------------------
+            # CLEAR CACHE
+            # -------------------------
+            
+            cache.delete("all_treks")
+            cache.delete("admin_stats")
+            cache.delete("trek_history")
+            cache.clear()
+
+            print("Redis Cache Cleared")
+
+            return make_response(
+
+                jsonify({
+
+                    "message": "Trek created successfully"
+
+                }),
+
+                201
+
+            )
 
         except Exception as e:
 
             print(e)
 
-            return make_response(jsonify({"message": str(e)}), 500)
+            return make_response(
+
+                jsonify({
+
+                    "message": str(e)
+
+                }),
+
+                500
+
+            )
 
 
 class SingleTrekAPI(Resource):
@@ -819,10 +1014,24 @@ class SingleTrekAPI(Resource):
 
             db.session.commit()
 
+            # -------------------------
+            # CLEAR REDIS CACHE
+            # -------------------------
+            
+            cache.delete("all_treks")
+            cache.delete("admin_stats")
+            cache.delete("trek_history")
+            cache.clear() 
+
+            print("Redis Cache Cleared (UPDATE)")
+            
+            
             return {
                 "message":
                     "Trek updated successfully"
             }, 200
+            
+            
 
         except Exception as e:
 
@@ -851,6 +1060,17 @@ class SingleTrekAPI(Resource):
         db.session.delete(trek)
 
         db.session.commit()
+        
+        # -------------------------
+        # CLEAR REDIS CACHE
+        # -------------------------
+        
+        cache.delete("all_treks")
+        cache.delete("admin_stats")
+        cache.delete("trek_history")
+        cache.clear()
+
+        print("Redis Cache Cleared (DELETE)")
 
         return make_response(jsonify({"message": "Trek deleted successfully"}), 200)
     
@@ -862,14 +1082,19 @@ class SingleTrekAPI(Resource):
 class StaffListAPI(Resource):
 
     @auth_token_required
-    @roles_required('admin')
-
+    @roles_required("admin")
     def get(self):
+
+        cached = cache.get("staff_list")
+
+        if cached:
+
+            return cached, 200
 
         staff_users = User.query.join(
             User.roles
         ).filter(
-            Role.name == 'staff'
+            Role.name == "staff"
         ).all()
 
         staff_list = []
@@ -883,12 +1108,16 @@ class StaffListAPI(Resource):
                 "full_name": staff.full_name,
 
                 "email": staff.email
+
             })
 
-        return make_response(
-            jsonify(staff_list),
-            200
+        cache.set(
+            "staff_list",
+            staff_list,
+            timeout=300
         )
+
+        return staff_list, 200
         
         
         
@@ -905,6 +1134,8 @@ class ManageStaffAPI(Resource):
     # GET ALL STAFF
     # =========================
 
+    @auth_token_required
+    @roles_required("admin")
     def get(self):
 
         all_users = User.query.all()
@@ -977,6 +1208,8 @@ class ManageStaffAPI(Resource):
     # CREATE STAFF
     # =========================
 
+    @auth_token_required
+    @roles_required("admin")
     def post(self):
 
         data = request.get_json()
@@ -1013,6 +1246,7 @@ class ManageStaffAPI(Resource):
             )
 
             db.session.commit()
+            
 
             # CREATE STAFF PROFILE
 
@@ -1051,6 +1285,12 @@ class ManageStaffAPI(Resource):
             db.session.add(staff_profile)
 
             db.session.commit()
+            
+            cache.delete("staff_list")
+            cache.delete("manage_staff")
+            cache.delete("admin_stats")
+            cache.delete("all_treks")
+            cache.delete("trek_history")
 
             return {
                 "message":
@@ -1077,6 +1317,9 @@ class ManageStaffAPI(Resource):
     # UPDATE STAFF
     # =========================
 
+    
+    @auth_token_required
+    @roles_required("admin")
     def put(self, staff_id):
 
         user = User.query.get(staff_id)
@@ -1164,6 +1407,12 @@ class ManageStaffAPI(Resource):
                     ).date()
 
             db.session.commit()
+            
+            cache.delete("staff_list")
+            cache.delete("manage_staff")
+            cache.delete("admin_stats")
+            cache.delete("all_treks")
+            cache.delete("trek_history")
 
             return {
                 "message":
@@ -1185,6 +1434,9 @@ class ManageStaffAPI(Resource):
     # DELETE STAFF
     # =========================
 
+    
+    @auth_token_required
+    @roles_required("admin")
     def delete(self, staff_id):
 
         user = User.query.get(staff_id)
@@ -1204,6 +1456,12 @@ class ManageStaffAPI(Resource):
         db.session.delete(user)
 
         db.session.commit()
+        
+        cache.delete("staff_list")
+        cache.delete("manage_staff")
+        cache.delete("admin_stats")
+        cache.delete("all_treks")
+        cache.delete("trek_history")
 
         return {
             "message":
@@ -1247,29 +1505,55 @@ class DeleteStaffAPI(Resource):
         
         
         
-        
-        
-        
-        
 class StaffDashboardAPI(Resource):
 
     @auth_token_required
     @roles_required("staff")
     def get(self):
 
+        cache_key = f"staff_dashboard_{current_user.id}"
+
+        cached = cache.get(cache_key)
+
+        if cached:
+
+            print("Returning Staff Dashboard From Cache")
+
+            return cached
+
         treks = Trek.query.filter_by(
+
             assigned_staff_id=current_user.id
+
         ).all()
 
         total_participants = sum(
+
             len(trek.bookings)
+
             for trek in treks
+
         )
 
-        return {
+        response = {
+
             "assigned_treks": len(treks),
+
             "participants": total_participants
-        }, 200
+
+        }
+
+        cache.set(
+
+            cache_key,
+
+            response,
+
+            timeout=300
+
+        )
+
+        return response
         
         
         
@@ -1289,41 +1573,90 @@ class UserDashboardAPI(Resource):
     @roles_required("user")
     def get(self):
 
+        cache_key = f"user_dashboard_{current_user.id}"
+
+        cached = cache.get(cache_key)
+
+        if cached:
+
+            return cached
+
         available_treks = Trek.query.filter(
-            Trek.status == "OPEN",
-            Trek.available_slots > Trek.booked_slots
+
+            Trek.status=="OPEN",
+
+            Trek.available_slots>Trek.booked_slots
+
         ).count()
 
         my_bookings = Booking.query.filter_by(
+
             user_id=current_user.id
+
         ).count()
 
-        completed_treks = Booking.query.join(
-            Trek,
-            Booking.trek_id == Trek.id
-        ).filter(
-            Booking.user_id == current_user.id,
-            Trek.status == "COMPLETED"
+        completed = Booking.query.join(Trek).filter(
+
+            Booking.user_id==current_user.id,
+
+            Trek.status=="COMPLETED"
+
         ).count()
 
-        return {
+        response = {
+
             "available_treks": available_treks,
+
             "my_bookings": my_bookings,
-            "completed_treks": completed_treks
-        }, 200
+
+            "completed_treks": completed
+
+        }
+
+        cache.set(
+
+            cache_key,
+
+            response,
+
+            timeout=300
+
+        )
+
+        return response
         
-        
-        
-        
+    
+    
+    
+    
+    
 class AvailableTreksAPI(Resource):
 
     @auth_token_required
     @roles_required("user")
     def get(self):
 
-        location = request.args.get("location")
-        difficulty = request.args.get("difficulty")
-        duration = request.args.get("duration")
+        location = request.args.get("location", "")
+        difficulty = request.args.get("difficulty", "")
+        duration = request.args.get("duration", "")
+
+        # Different filters should have different cache keys
+        cache_key = (
+            f"user_available_treks:"
+            f"{location}:"
+            f"{difficulty}:"
+            f"{duration}"
+        )
+
+        cached = cache.get(cache_key)
+
+        if cached:
+
+            print("Returning Available Treks From Redis Cache")
+
+            return cached, 200
+
+        print("Fetching Available Treks From Database")
 
         query = Trek.query.filter(
             Trek.status == "OPEN",
@@ -1333,9 +1666,7 @@ class AvailableTreksAPI(Resource):
         if location:
 
             query = query.filter(
-                Trek.location.ilike(
-                    f"%{location}%"
-                )
+                Trek.location.ilike(f"%{location}%")
             )
 
         if difficulty:
@@ -1381,7 +1712,14 @@ class AvailableTreksAPI(Resource):
                 "end_date": str(trek.end_date),
 
                 "status": trek.status
+
             })
+
+        cache.set(
+            cache_key,
+            result,
+            timeout=300
+        )
 
         return result, 200
     
@@ -1421,6 +1759,8 @@ class UserProfileAPI(Resource):
         )
 
         db.session.commit()
+        
+        cache.delete(f"user_dashboard_{current_user.id}")
 
         return {
             "message": "Profile updated"
@@ -1434,15 +1774,24 @@ class UserProfileAPI(Resource):
 ### --------------------------------------------------------------------------------------------
 
 
-
-
-
-
+   
+    
+    
 class TrekHistoryAPI(Resource):
 
     @auth_token_required
     @roles_required("admin")
     def get(self):
+
+        cached = cache.get("trek_history")
+
+        if cached:
+
+            print("Returning Trek History From Redis Cache")
+
+            return cached, 200
+
+        print("Fetching Trek History From Database")
 
         treks = Trek.query.order_by(
             Trek.created_at.desc()
@@ -1475,14 +1824,23 @@ class TrekHistoryAPI(Resource):
                 "status": trek.status,
 
                 "start_date":
+
                     trek.start_date.strftime("%d-%m-%Y")
-                    if trek.start_date else "",
+
+                    if trek.start_date
+
+                    else "",
 
                 "end_date":
+
                     trek.end_date.strftime("%d-%m-%Y")
-                    if trek.end_date else "",
+
+                    if trek.end_date
+
+                    else "",
 
                 "created_at":
+
                     trek.created_at.strftime("%d-%m-%Y"),
 
                 "assigned_staff":
@@ -1492,7 +1850,18 @@ class TrekHistoryAPI(Resource):
                     if trek.assigned_staff
 
                     else "Not Assigned"
+
             })
+
+        cache.set(
+
+            "trek_history",
+
+            result,
+
+            timeout=300
+
+        )
 
         return result, 200
     
