@@ -3,7 +3,7 @@ from flask_security import Security, hash_password
 from flask_restful import Api
 
 
-from controllers.database import db
+
 from controllers.config import Config
 from controllers.user_datastore import user_datastore
 
@@ -12,7 +12,11 @@ from controllers.user_datastore import user_datastore
 from flask_cors import CORS
 
 
-from cache import cache
+
+
+from extensions import db, cache, mail
+
+
 
 
 def create_app():
@@ -30,6 +34,8 @@ def create_app():
     db.init_app(app)
     
     cache.init_app(app)
+    
+    mail.init_app(app)
     
     security = Security(app, user_datastore)
     
@@ -225,6 +231,32 @@ api.add_resource(
     AdminUserHistoryAPI,
 
     "/admin/users/<int:user_id>/history"
+
+)
+
+
+
+api.add_resource(
+
+    ExportHistoryAPI,
+
+    "/user/export-history"
+
+)
+
+api.add_resource(
+
+    ExportStatusAPI,
+
+    "/user/export-status/<string:task_id>"
+
+)
+
+api.add_resource(
+
+    DownloadCSVAPI,
+
+    "/user/download/<string:filename>"
 
 )
 

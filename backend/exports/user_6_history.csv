@@ -1,0 +1,3 @@
+Booking ID,User ID,User Name,Trek,Location,Difficulty,Booking Status,Payment Status,Participants,Booking Date,Start Date,End Date
+6,6,fokosew529,Mail Test 7 days,YYY,Moderate,BOOKED,PENDING,1,2026-07-09 15:10:01.755730,2026-07-10,2026-07-15
+7,6,fokosew529,New 7 days test,India,Moderate,BOOKED,PENDING,1,2026-07-09 18:25:43.998015,2026-07-14,2026-07-21

@@ -1,16 +1,37 @@
-from celery import Celery
+from celery_app import celery
+from celery.schedules import crontab
 
-celery = Celery(
-    "trekking",
-    broker="redis://localhost:6379/0",
-    backend="redis://localhost:6379/1"
-)
+# Create Flask app once
+from flask_app import flask_app
 
-celery.conf.update(
-    timezone="Asia/Kolkata",
-    enable_utc=False
-)
-
+# Register task modules AFTER Flask app exists
 import tasks.reminder_tasks
 import tasks.report_tasks
 import tasks.export_tasks
+
+celery.conf.beat_schedule = {
+
+    "daily-reminder": {
+
+        "task": "tasks.daily_trek_reminder",
+
+        "schedule": crontab(
+            hour=8,
+            minute=0
+        )
+
+    },
+
+    "monthly-admin-report": {
+
+        "task": "tasks.monthly_admin_report",
+
+        "schedule": crontab(
+            day_of_month=1,
+            hour=8,
+            minute=0
+        )
+
+    }
+
+}

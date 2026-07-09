@@ -14,7 +14,20 @@ from datetime import datetime
 from sqlalchemy.orm import joinedload
 
 
-from cache import cache
+from extensions import cache
+
+
+
+from celery.result import AsyncResult
+
+from flask import send_from_directory
+
+
+
+from celery_app import celery
+
+import os
+
 
 # CRUD APIs
 
@@ -1662,6 +1675,7 @@ class AvailableTreksAPI(Resource):
             Trek.status == "OPEN",
             Trek.available_slots > Trek.booked_slots
         )
+        
 
         if location:
 
@@ -2039,5 +2053,127 @@ class AdminUserHistoryAPI(Resource):
             }),
 
             200
+
+        )
+        
+        
+        
+        
+        
+        
+        
+        
+class ExportHistoryAPI(Resource):
+
+    @auth_token_required
+    @roles_required("user")
+    def post(self):
+
+        bookings = Booking.query.filter_by(
+            user_id=current_user.id
+        ).all()
+
+        export_data = []
+
+        for booking in bookings:
+
+            trek = booking.trek
+
+            export_data.append({
+
+                "booking_id": booking.id,
+
+                "user_id": booking.user.id,
+
+                "user_name": booking.user.full_name,
+
+                "trek_name": trek.trek_name,
+
+                "location": trek.location,
+
+                "difficulty": trek.difficulty,
+
+                "booking_status": booking.status,
+
+                "payment_status": booking.payment_status,
+
+                "participants": booking.participants_count,
+
+                "booking_date": str(booking.booking_date),
+
+                "start_date": str(trek.start_date),
+
+                "end_date": str(trek.end_date)
+
+            })
+
+        from tasks.export_tasks import export_booking_history
+
+        task = export_booking_history.delay(
+
+            current_user.id,
+
+            export_data
+
+        )
+
+        return {
+
+            "task_id": task.id
+
+        }, 202
+        
+        
+        
+class ExportStatusAPI(Resource):
+
+    @auth_token_required
+    def get(self, task_id):
+
+        task = AsyncResult(task_id, app=celery)
+
+        if task.successful():
+
+            return {
+
+                "state": "SUCCESS",
+
+                "filename": task.result["filename"]
+
+            }
+
+        elif task.failed():
+
+            return {
+
+                "state": "FAILURE"
+
+            }
+
+        return {
+
+            "state": task.state
+
+        }
+        
+        
+        
+class DownloadCSVAPI(Resource):
+
+    @auth_token_required
+    def get(self, filename):
+
+        export_folder = os.path.join(
+            os.getcwd(),
+            "exports"
+        )
+
+        return send_from_directory(
+
+            export_folder,
+
+            filename,
+
+            as_attachment=True
 
         )

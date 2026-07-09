@@ -570,16 +570,18 @@ onMounted(() => {
 
 .trek-container{
 
-    display:grid;
+    display:flex;
 
-    grid-template-columns:repeat(2,1fr);
+    flex-direction:column;
 
-    gap:35px;
+    gap:30px;
 
     margin-top:20px;
 }
 
 .trek-card{
+
+    width:100%;
 
     background:white;
 
@@ -597,6 +599,11 @@ onMounted(() => {
     transform:translateY(-4px);
 }
 
+.trek-card:hover{
+
+    transform:translateY(-4px);
+}
+
 
 /* =========================
    Trek Title
@@ -606,7 +613,7 @@ onMounted(() => {
 
     color:#173528;
 
-    font-size:44px;
+    font-size:36px;
 
     font-weight:700;
 
@@ -653,9 +660,11 @@ onMounted(() => {
 
     display:grid;
 
-    grid-template-columns:repeat(2,1fr);
+    grid-template-columns:repeat(4,1fr);
 
     gap:16px;
+
+    margin-top:25px;
 }
 
 .info-box{

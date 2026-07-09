@@ -16,11 +16,11 @@
                 Dashboard
             </li>
 
-            <li
-                @click="goMyTreks"
+            <!-- <li
+                @click="goDashboard"
             >
                 My Assigned Treks
-            </li>
+            </li> -->
 
         </ul>
 

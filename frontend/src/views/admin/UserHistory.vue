@@ -689,11 +689,11 @@ onMounted(() => {
 
 .history-grid{
 
-    display:grid;
+    display: flex;
 
-    grid-template-columns:repeat(auto-fit,minmax(650px,1fr));
+    flex-direction: column;
 
-    gap:28px;
+    gap: 30px;
 
 }
 
@@ -703,14 +703,17 @@ onMounted(() => {
 
 .trek-card{
 
-    background:white;
+    width: 100%;
 
-    border-radius:24px;
+    background: white;
 
-    padding:35px;
+    padding: 32px;
 
-    box-shadow:0 6px 18px rgba(0,0,0,.08);
+    border-radius: 22px;
 
+    box-shadow: 0 4px 12px rgba(0,0,0,.08);
+
+    margin: 0;
 }
 
 .trek-header{
@@ -763,10 +766,11 @@ onMounted(() => {
 
     display:grid;
 
-    grid-template-columns:repeat(2,1fr);
+    grid-template-columns:repeat(4,1fr);
 
     gap:18px;
 
+    margin-top:25px;
 }
 
 .info-box{

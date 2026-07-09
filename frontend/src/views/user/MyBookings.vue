@@ -14,6 +14,29 @@
                 Track all your trek bookings
             </p>
 
+
+            <div class="export-section">
+
+    <button
+        class="export-btn"
+        @click="exportHistory"
+        :disabled="exporting"
+    >
+
+        {{ exporting ? "Preparing CSV..." : "Export Booking History" }}
+
+    </button>
+
+    <button
+    v-if="downloadFile"
+    class="download-btn"
+    @click="downloadCSV"
+>
+    Download CSV
+</button>
+
+</div>
+
             <div
                 v-if="bookings.length"
                 class="bookings-container"
@@ -150,6 +173,17 @@ const bookings = ref([])
 
 
 // ======================
+// EXPORT CSV
+// ======================
+
+const exporting = ref(false)
+
+const taskId = ref(null)
+
+const downloadFile = ref(null)
+
+
+// ======================
 // FETCH BOOKINGS
 // ======================
 
@@ -223,7 +257,159 @@ const cancelBooking = async (bookingId) => {
 }
 
 
+
+
 // ======================
+// EXPORT BOOKING HISTORY
+// ======================
+
+const exportHistory = async () => {
+
+    exporting.value = true
+
+    downloadFile.value = null
+
+    try{
+
+        const response = await axios.post(
+
+            "http://127.0.0.1:5000/api/user/export-history",
+
+            {},
+
+            {
+
+                headers:{
+
+                    "Authentication-Token": token
+
+                }
+
+            }
+
+        )
+
+        taskId.value = response.data.task_id
+
+        checkExportStatus()
+
+    }
+
+    catch(error){
+
+        console.log(error)
+
+        exporting.value = false
+
+        alert("Failed to start export.")
+
+    }
+
+}
+
+
+
+// ======================
+// CHECK TASK STATUS
+// ======================
+
+const checkExportStatus = () => {
+
+    const interval = setInterval(
+
+        async()=>{
+
+            const response = await axios.get(
+
+                `http://127.0.0.1:5000/api/user/export-status/${taskId.value}`,
+
+                {
+
+                    headers:{
+
+                        "Authentication-Token": token
+
+                    }
+
+                }
+
+            )
+
+            if(response.data.state==="SUCCESS"){
+
+                clearInterval(interval)
+
+                exporting.value=false
+
+                downloadFile.value=response.data.filename
+
+            }
+
+        },
+
+        2000
+
+    )
+
+}
+
+// ======================
+
+
+
+const downloadCSV = async () => {
+
+    try {
+
+        const response = await axios.get(
+
+            `http://127.0.0.1:5000/api/user/download/${downloadFile.value}`,
+
+            {
+
+                headers: {
+
+                    "Authentication-Token": token
+
+                },
+
+                responseType: "blob"
+
+            }
+
+        )
+
+        const url = window.URL.createObjectURL(
+
+            new Blob([response.data])
+
+        )
+
+        const link = document.createElement("a")
+
+        link.href = url
+
+        link.download = downloadFile.value
+
+        document.body.appendChild(link)
+
+        link.click()
+
+        link.remove()
+
+        window.URL.revokeObjectURL(url)
+
+    }
+
+    catch(error){
+
+        console.log(error)
+
+        alert("Download failed.")
+
+    }
+
+}
 
 onMounted(() => {
 
@@ -384,6 +570,84 @@ onMounted(() => {
     text-align:center;
 
     font-size:1.1rem;
+}
+
+
+
+
+
+/* ==========================
+   EXPORT SECTION
+========================== */
+
+.export-section{
+
+    display:flex;
+
+    gap:20px;
+
+    margin-bottom:35px;
+
+    align-items:center;
+
+}
+
+.export-btn{
+
+    background:#173528;
+
+    color:white;
+
+    border:none;
+
+    padding:14px 24px;
+
+    border-radius:12px;
+
+    font-weight:700;
+
+    cursor:pointer;
+
+    transition:.25s;
+
+}
+
+.export-btn:hover{
+
+    background:#224A38;
+
+}
+
+.export-btn:disabled{
+
+    opacity:.6;
+
+    cursor:not-allowed;
+
+}
+
+.download-btn{
+
+    background:#2F7D32;
+
+    color:white;
+
+    padding:14px 24px;
+
+    border-radius:12px;
+
+    text-decoration:none;
+
+    font-weight:700;
+
+    transition:.25s;
+
+}
+
+.download-btn:hover{
+
+    background:#256628;
+
 }
 
 </style>

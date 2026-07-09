@@ -1115,25 +1115,26 @@ const updateTrek = async () => {
 
 .trek-grid{
 
-    display: grid;
+    display: flex;
 
-    grid-template-columns: repeat(
-        auto-fit,
-        minmax(280px, 1fr)
-    );
+    flex-direction: column;
 
-    gap: 25px;
+    gap: 30px;
 }
 
 .trek-card{
 
-    background-color: white;
+    width: 100%;
 
-    padding: 25px;
+    background: white;
 
-    border-radius: 18px;
+    padding: 32px;
 
-    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border-radius: 22px;
+
+    box-shadow: 0 4px 12px rgba(0,0,0,.08);
+
+    margin: 0;
 }
 
 .trek-card h3{
