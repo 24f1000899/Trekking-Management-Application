@@ -22,7 +22,7 @@ from celery.result import AsyncResult
 
 from flask import send_from_directory
 
-
+from zoneinfo import ZoneInfo
 
 from celery_app import celery
 
@@ -116,6 +116,12 @@ class MyBookingsAPI(Resource):
         for booking in bookings:
 
             trek = booking.trek
+            
+            booking_time = (
+                booking.booking_date
+                .replace(tzinfo=ZoneInfo("UTC"))
+                .astimezone(ZoneInfo("Asia/Kolkata"))
+            )
 
             booking_list.append({
 
@@ -125,8 +131,8 @@ class MyBookingsAPI(Resource):
 
                 "payment_status": booking.payment_status,
 
-                "booking_date": booking.booking_date.strftime(
-                    "%d-%m-%Y %H:%M"
+                "booking_date": booking_time.strftime(
+                    "%d-%m-%Y %I:%M %p"
                 ),
 
                 "participants_count": booking.participants_count,
@@ -347,6 +353,12 @@ class StaffTreksAPI(Resource):
             trek_list = []
 
             for trek in treks:
+                
+                created_time = (
+                    trek.created_at
+                    .replace(tzinfo=ZoneInfo("UTC"))
+                    .astimezone(ZoneInfo("Asia/Kolkata"))
+                )
 
                 trek_list.append({
 
@@ -374,7 +386,9 @@ class StaffTreksAPI(Resource):
 
                     "end_date": str(trek.end_date),
 
-                    "created_at": str(trek.created_at),
+                    "created_at": created_time.strftime(
+                        "%d-%m-%Y %I:%M %p"
+                    ),
 
                     "assigned_staff": {
 
@@ -462,6 +476,12 @@ class TrekParticipantsAPI(Resource):
         participants = []
 
         for booking in trek.bookings:
+            
+            booking_time = (
+                booking.booking_date
+                .replace(tzinfo=ZoneInfo("UTC"))
+                .astimezone(ZoneInfo("Asia/Kolkata"))
+            )
 
             participants.append({
 
@@ -474,8 +494,8 @@ class TrekParticipantsAPI(Resource):
                 "phone": booking.user.phone,
 
                 "booking_date":
-                booking.booking_date.strftime(
-                    "%d-%m-%Y %H:%M"
+                booking_time.strftime(
+                    "%d-%m-%Y %I:%M %p"
                 ),
 
                 "booking_status":
@@ -577,6 +597,12 @@ class ManageUsersAPI(Resource):
         result = []
 
         for user in users:
+            
+            created_time = (
+                user.created_at
+                .replace(tzinfo=ZoneInfo("UTC"))
+                .astimezone(ZoneInfo("Asia/Kolkata"))
+            )
 
             result.append({
 
@@ -592,8 +618,9 @@ class ManageUsersAPI(Resource):
 
                 "is_blacklisted": user.is_blacklisted,
 
-                "created_at":
-                    user.created_at.strftime("%d-%m-%Y %H:%M"),
+                "created_at": created_time.strftime(
+                    "%d-%m-%Y %I:%M %p"
+                ),
 
                 "total_bookings":
                     len(user.bookings)
@@ -695,6 +722,12 @@ class AdminBookingsAPI(Resource):
         result = []
 
         for booking in bookings:
+            
+            booking_time = (
+                booking.booking_date
+                .replace(tzinfo=ZoneInfo("UTC"))
+                .astimezone(ZoneInfo("Asia/Kolkata"))
+            )
 
             result.append({
 
@@ -706,8 +739,8 @@ class AdminBookingsAPI(Resource):
 
                 "trek_name": booking.trek.trek_name,
 
-                "booking_date": booking.booking_date.strftime(
-                    "%d-%m-%Y %H:%M"
+                "booking_date": booking_time.strftime(
+                    "%d-%m-%Y %I:%M %p"
                 ),
 
                 "booking_status": booking.status,
@@ -766,6 +799,12 @@ class TrekAPI(Resource):
         trek_data = []
 
         for trek in treks:
+            
+            created_time = (
+                trek.created_at
+                .replace(tzinfo=ZoneInfo("UTC"))
+                .astimezone(ZoneInfo("Asia/Kolkata"))
+            )
 
             trek_data.append({
 
@@ -793,7 +832,9 @@ class TrekAPI(Resource):
 
                 "status": trek.status,
 
-                "created_at": str(trek.created_at),
+                "created_at": created_time.strftime(
+                    "%d-%m-%Y %I:%M %p"
+                ),
 
                 "assigned_staff": {
 
@@ -1170,6 +1211,12 @@ class ManageStaffAPI(Resource):
         for user in staff_users:
 
             profile = user.staff_profile
+            
+            created_time = (
+                user.created_at
+                .replace(tzinfo=ZoneInfo("UTC"))
+                .astimezone(ZoneInfo("Asia/Kolkata"))
+            )
 
             data.append({
 
@@ -1185,8 +1232,8 @@ class ManageStaffAPI(Resource):
 
                 "is_blacklisted": user.is_blacklisted,
 
-                "created_at": user.created_at.strftime(
-                    "%d-%m-%Y %H:%M"
+                "created_at": created_time.strftime(
+                    "%d-%m-%Y %I:%M %p"
                 ),
 
                 "staff_profile": {
@@ -1814,6 +1861,12 @@ class TrekHistoryAPI(Resource):
         result = []
 
         for trek in treks:
+            
+            created_time = (
+                trek.created_at
+                .replace(tzinfo=ZoneInfo("UTC"))
+                .astimezone(ZoneInfo("Asia/Kolkata"))
+            )
 
             result.append({
 
@@ -1854,8 +1907,9 @@ class TrekHistoryAPI(Resource):
                     else "",
 
                 "created_at":
-
-                    trek.created_at.strftime("%d-%m-%Y"),
+                    created_time.strftime(
+                        "%d-%m-%Y %I:%M %p"
+                    ),
 
                 "assigned_staff":
 
@@ -1940,6 +1994,19 @@ class AdminUserHistoryAPI(Resource):
         for booking in bookings:
 
             trek = booking.trek
+            
+            booking_time = (
+                booking.booking_date
+                .replace(tzinfo=ZoneInfo("UTC"))
+                .astimezone(ZoneInfo("Asia/Kolkata"))
+            )
+            
+            joined_time = (
+                user.created_at
+                .replace(tzinfo=ZoneInfo("UTC"))
+                .astimezone(ZoneInfo("Asia/Kolkata"))
+            )
+
 
             if booking.status == "BOOKED":
                 booked += 1
@@ -1960,7 +2027,9 @@ class AdminUserHistoryAPI(Resource):
 
                 "participants": booking.participants_count,
 
-                "booking_date": booking.booking_date.strftime("%d-%m-%Y"),
+                "booking_date": booking_time.strftime(
+                    "%d-%m-%Y %I:%M %p"
+                ),
 
                 "trek": {
 
@@ -2032,7 +2101,7 @@ class AdminUserHistoryAPI(Resource):
 
                     "joined":
 
-                        user.created_at.strftime("%d-%m-%Y")
+                        joined_time.strftime("%d-%m-%Y %I:%M %p")
 
                 },
 
@@ -2078,6 +2147,12 @@ class ExportHistoryAPI(Resource):
         for booking in bookings:
 
             trek = booking.trek
+            
+            booking_time = (
+                booking.booking_date
+                .replace(tzinfo=ZoneInfo("UTC"))
+                .astimezone(ZoneInfo("Asia/Kolkata"))
+            )
 
             export_data.append({
 
@@ -2099,7 +2174,9 @@ class ExportHistoryAPI(Resource):
 
                 "participants": booking.participants_count,
 
-                "booking_date": str(booking.booking_date),
+                "booking_date": booking_time.strftime(
+                    "%d-%m-%Y %I:%M %p"
+                ),
 
                 "start_date": str(trek.start_date),
 

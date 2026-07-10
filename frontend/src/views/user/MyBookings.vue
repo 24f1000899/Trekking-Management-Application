@@ -135,11 +135,19 @@
                     </div>
 
                     <button
-                        class="cancel-btn"
-                        @click="cancelBooking(booking.booking_id)"
-                    >
-                        Cancel Booking
-                    </button>
+    v-if="booking.booking_status === 'BOOKED'"
+    class="cancel-btn"
+    @click="cancelBooking(booking.booking_id)"
+>
+    Cancel Booking
+</button>
+
+<div
+    v-else
+    class="cancelled-box"
+>
+    Booking Cancelled
+</div>
 
                 </div>
 
@@ -647,6 +655,29 @@ onMounted(() => {
 .download-btn:hover{
 
     background:#256628;
+
+}
+
+
+
+
+.cancelled-box{
+
+    width:100%;
+
+    padding:16px;
+
+    border-radius:12px;
+
+    background:#BDBDBD;
+
+    color:white;
+
+    text-align:center;
+
+    font-weight:700;
+
+    font-size:1rem;
 
 }
 

@@ -16,8 +16,8 @@ celery.conf.beat_schedule = {
         "task": "tasks.daily_trek_reminder",
 
         "schedule": crontab(
-            hour=8,
-            minute=0
+            hour=21,
+            minute=26
         )
 
     },
