@@ -403,8 +403,6 @@ Implemented using Celery
 
 **Reashav De**
 
-B.Tech CSE, Academy of Technology
-
 BS Degree in Data Science and Applications, IIT Madras
 
 ---
