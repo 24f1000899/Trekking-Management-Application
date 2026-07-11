@@ -1,31 +1,17 @@
-# from flask_login import current_user
 from flask_restful import Resource
 from flask import request, jsonify, make_response
 from flask_security import utils, auth_token_required, roles_required, hash_password, current_user
-
 from controllers.database import db
 from controllers.models import *
 from controllers.user_datastore import user_datastore
-
 from uuid import uuid4
-
 from datetime import datetime
-
 from sqlalchemy.orm import joinedload
-
-
 from extensions import cache
-
-
-
 from celery.result import AsyncResult
-
 from flask import send_from_directory
-
 from zoneinfo import ZoneInfo
-
 from celery_app import celery
-
 import os
 
 

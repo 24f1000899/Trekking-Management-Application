@@ -1,22 +1,10 @@
 from flask import Flask, app
 from flask_security import Security, hash_password
 from flask_restful import Api
-
-
-
 from controllers.config import Config
 from controllers.user_datastore import user_datastore
-
-
-
 from flask_cors import CORS
-
-
-
-
 from extensions import db, cache, mail
-
-
 
 
 def create_app():
@@ -259,17 +247,6 @@ api.add_resource(
     "/user/download/<string:filename>"
 
 )
-
-
-
-
-
-
-
-
-
-
-
 
 
 

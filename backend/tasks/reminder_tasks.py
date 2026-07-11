@@ -1,14 +1,7 @@
 from datetime import date
-
 from flask_mail import Message
-
-
 from celery_app import celery
-
 from controllers.mail import mail
-
-
-
 from controllers.models import Booking
 
 
@@ -18,7 +11,6 @@ def daily_trek_reminder():
 
     from flask_app import flask_app
 
-    # flask_app, _ = create_app()
 
     with flask_app.app_context():
 

@@ -16,11 +16,6 @@
                 Dashboard
             </li>
 
-            <!-- <li
-                @click="goDashboard"
-            >
-                My Assigned Treks
-            </li> -->
 
         </ul>
 

@@ -1,10 +1,6 @@
 from celery_app import celery
 from celery.schedules import crontab
-
-# Create Flask app once
 from flask_app import flask_app
-
-# Register task modules AFTER Flask app exists
 import tasks.reminder_tasks
 import tasks.report_tasks
 import tasks.export_tasks
@@ -16,8 +12,8 @@ celery.conf.beat_schedule = {
         "task": "tasks.daily_trek_reminder",
 
         "schedule": crontab(
-            hour=21,
-            minute=26
+            hour=8,
+            minute=0
         )
 
     },

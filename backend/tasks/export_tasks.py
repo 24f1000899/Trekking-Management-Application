@@ -1,6 +1,5 @@
 import csv
 import os
-
 from celery_app import celery
 
 EXPORT_FOLDER = "exports"

@@ -1,6 +1,3 @@
-
-
-
 from datetime import datetime
 from controllers.database import db
 from flask_security import UserMixin, RoleMixin
